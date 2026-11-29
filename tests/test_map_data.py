@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,33 @@ CITIES = [
     for i, (name, population) in enumerate([("А", 1000), ("Б", 200), ("В", 30), ("Г", 4)])
 ]
 REMOVE_A = {"type": "remove_node", "name": "Без А", "city": "id-А"}
+
+
+def test_route_returns_ordered_legs_from_the_directed_graph(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cities = [tuple(city.values()) for city in CITIES]
+    edges = [
+        ("id-А", "id-Б", "road", Decimal(120)),
+        ("id-Б", "id-В", "rail", Decimal(180)),
+        ("id-А", "id-В", "air", Decimal(600)),
+    ]
+    monkeypatch.setattr(data.postgres, "route_graph_rows", lambda: (cities, edges))
+
+    graph = data.load_route_graph()
+    assert graph is not None
+    route = graph.find_route("id-А", "id-В")
+    assert route is not None
+    assert [
+        (leg.origin.name, leg.destination.name, leg.transport_type, leg.seconds) for leg in route
+    ] == [("А", "Б", "road", 120), ("Б", "В", "rail", 180)]
+    assert graph.find_route("id-В", "id-А") is None
+    assert graph.find_route("id-А", "id-Г") is None
+
+
+def test_route_reports_when_reference_graph_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(data.postgres, "route_graph_rows", lambda: None)
+    assert data.load_route_graph() is None
 
 
 @pytest.fixture

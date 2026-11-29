@@ -69,6 +69,19 @@ def shortest_times(graph: Graph, origin: str, *, removed: str | None = None) -> 
     return _paths(graph, origin, removed).times
 
 
+def shortest_path(graph: Graph, origin: str, destination: str) -> tuple[str, ...] | None:
+    """Return one shortest path, or None if the destination is unreachable."""
+    if destination not in graph:
+        raise ValueError(f"destination unavailable: {destination}")
+    paths = _paths(graph, origin, count_ties=True)
+    if destination not in paths.times:
+        return None
+    cities = [destination]
+    while cities[-1] != origin:
+        cities.append(min(paths.predecessors[cities[-1]]))
+    return tuple(reversed(cities))
+
+
 def betweenness(graph: Graph) -> dict[str, float]:
     """Weighted Brandes centrality normalized by (n-1)(n-2) for directed pairs."""
     scores = dict.fromkeys(graph, 0.0)

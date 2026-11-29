@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from bisect import bisect_right
+from decimal import Decimal
 from html import escape
 
 import folium
@@ -26,6 +27,8 @@ POPULATION_COLORS = ("#e2e8f0", "#9ed8d6", "#47a9a9", "#187b83", "#074651")
 SCENARIO_BREAKS = (-99_999, 0, 1, 100_001)
 SCENARIO_COLORS = ("#aa3527", "#e29168", "#e2e8f0", "#62b8ae", "#08776c")
 NO_VALUE = "#a1a8b3"
+ROUTE_COLOR = "#2853c5"
+ROUTE_MODES = {"road": "Авто", "rail": "Поезд", "air": "Самолёт"}
 
 
 def format_value(value: float | None) -> str:
@@ -116,6 +119,16 @@ def show_legend(scenario_active: bool, has_centrality: bool) -> None:
     st.caption("Тёмная обводка отмечает достижимые города.")
 
 
+def format_duration(seconds: Decimal) -> str:
+    hours, remainder = divmod(seconds, 3600)
+    minutes, remaining_seconds = divmod(remainder, 60)
+    duration = f"{hours} ч {int(minutes):02d} мин" if hours else f"{minutes} мин"
+    if not remaining_seconds:
+        return duration
+    seconds_text = format(remaining_seconds.normalize(), "f").replace(".", ",")
+    return f"{duration} {seconds_text} с"
+
+
 def show_destinations(destinations: list[data.Reachable]) -> None:
     if not destinations:
         st.caption("В пределах порога доступных городов нет.")
@@ -126,6 +139,92 @@ def show_destinations(destinations: list[data.Reachable]) -> None:
         rows.append({"Город": item.city.name, "В пути": f"{hours} ч {minutes:02d} мин"})
     st.caption(f"Доступно городов: {len(rows)}")
     st.dataframe(rows, hide_index=True, width="stretch", height=360)
+
+
+def draw_route(route: list[data.RouteLeg]) -> None:
+    cities = [route[0].origin, *(leg.destination for leg in route)]
+    points = {
+        city.city_id: (city.latitude, city.longitude)
+        for city in cities
+        if city.latitude is not None and city.longitude is not None
+    }
+    if not points:
+        st.info("У городов маршрута нет координат для отображения на карте.")
+        return
+    map_view = folium.Map(location=next(iter(points.values())), zoom_start=7)
+    for leg in route:
+        if leg.origin.city_id in points and leg.destination.city_id in points:
+            segment = [points[leg.origin.city_id], points[leg.destination.city_id]]
+            folium.PolyLine(segment, color="#ffffff", weight=10, opacity=0.95).add_to(map_view)
+            folium.PolyLine(segment, color=ROUTE_COLOR, weight=5, opacity=1).add_to(map_view)
+    for number, city in enumerate(cities, start=1):
+        if city.city_id not in points:
+            continue
+        badge = (
+            f'<div style="width:30px;height:30px;line-height:26px;text-align:center;'
+            f"background:{ROUTE_COLOR};color:white;border:2px solid white;border-radius:50%;"
+            f'box-shadow:0 1px 5px #475569;font:700 15px/26px sans-serif">{number}</div>'
+        )
+        folium.Marker(
+            points[city.city_id],
+            tooltip=tooltip_text(f"{number}. {city.name}"),
+            icon=folium.DivIcon(html=badge, icon_size=(30, 30), icon_anchor=(15, 15)),
+        ).add_to(map_view)
+    if len(points) > 1:
+        map_view.fit_bounds(list(points.values()), padding=(60, 60), max_zoom=9)
+    st_folium(
+        map_view,
+        key=f"route-{cities[0].city_id}-{cities[-1].city_id}",
+        height=495,
+        use_container_width=True,
+        returned_objects=[],
+    )
+    if len(points) != len(cities):
+        st.caption("Часть городов и участков отсутствует на карте из-за пропущенных координат.")
+
+
+def show_route() -> None:
+    st.subheader("Кратчайший путь по времени")
+    st.caption("Исходная сеть · Лучший из трёх · α = 0,05")
+    graph = data.load_route_graph()
+    if graph is None:
+        st.info("Граф недоступен. Опубликуйте базовый снимок по инструкции docs/map.md.")
+        return
+
+    def city_label(city_id: str) -> str:
+        city = graph.cities[city_id]
+        return f"{city.name} · {city.region}"
+
+    origin_col, destination_col = st.columns(2)
+    origin = origin_col.selectbox("Откуда", graph.cities, index=None, format_func=city_label)
+    destination = destination_col.selectbox(
+        "Куда", graph.cities, index=None, format_func=city_label
+    )
+    if origin is None or destination is None:
+        st.info("Выберите город отправления и город назначения.")
+        return
+    if origin == destination:
+        st.info("Выберите два разных города.")
+        return
+    route = graph.find_route(origin, destination)
+    if route is None:
+        st.info("В выбранном графе путь отсутствует.")
+        return
+
+    map_col, details_col = st.columns([3, 2], gap="medium")
+    with map_col:
+        draw_route(route)
+        st.caption("Линии соединяют города по порядку и показывают схему пути по графу.")
+    with details_col:
+        total_seconds = sum((leg.seconds for leg in route), start=Decimal(0))
+        st.metric("Время по графу", format_duration(total_seconds))
+        names = [route[0].origin.name, *(leg.destination.name for leg in route)]
+        st.subheader(" → ".join(names))
+        for number, leg in enumerate(route, start=1):
+            st.text(f"{number}. {leg.origin.name} → {leg.destination.name}")
+            mode = ROUTE_MODES[leg.transport_type]
+            st.caption(f"{mode} · {format_duration(leg.seconds)}")
+        st.caption("Время пересадок между видами транспорта отдельно не моделируется.")
 
 
 def main() -> None:
@@ -141,7 +240,14 @@ def main() -> None:
         else "Доступность городов России, ключевые узлы и сценарии изменения сети"
     )
     try:
-        show_map(source)
+        if (
+            source == "db"
+            and st.radio("Режим карты", ("Доступность", "Маршрут по графу"), horizontal=True)
+            == "Маршрут по графу"
+        ):
+            show_route()
+        else:
+            show_map(source)
     except FileNotFoundError:
         st.error("Подготовьте файл доступности по инструкции docs/map.md.")
     except DatabaseError:

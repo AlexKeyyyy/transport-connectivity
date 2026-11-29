@@ -1,8 +1,8 @@
 """Data layer of the map (#36): the only place that knows where results come from.
 
-The map reads cities and ``metric_result`` rows (reference in docs/data-model.md, #32)
-and computes nothing itself. Sources: ``offline`` — precomputed availability;
-``sample`` — the fake stub ``sample_results.json``;
+The map reads published metrics (reference in docs/data-model.md, #32) and
+reconstructs individual paths from the published graph. Sources: ``offline`` —
+precomputed availability; ``sample`` — the fake stub ``sample_results.json``;
 ``db`` — published runs in PostgreSQL.
 
 Two kinds of "nothing" are kept apart: ``ResultNotFound`` means the run or the rows were
@@ -15,12 +15,15 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from functools import lru_cache
+from itertools import pairwise
 from os import getenv
 from pathlib import Path
 from typing import Any
 
 from transport_connectivity.app import postgres
+from transport_connectivity.resilience import Graph, adjacency, shortest_path
 
 SOURCES = ("offline", "sample", "db")
 OFFLINE_PATH = Path("data/normalized/map_accessibility.json")
@@ -45,6 +48,43 @@ class City:
 class Reachable:
     city: City
     travel_time_sec: float
+
+
+@dataclass(frozen=True)
+class RouteLeg:
+    origin: City
+    destination: City
+    transport_type: str
+    seconds: Decimal
+
+
+@dataclass(frozen=True)
+class RouteGraph:
+    cities: Mapping[str, City]
+    times: Graph
+    transport_types: Mapping[tuple[str, str], str]
+
+    def find_route(self, origin: str, destination: str) -> list[RouteLeg] | None:
+        path = shortest_path(self.times, origin, destination)
+        if path is None:
+            return None
+        return [
+            RouteLeg(self.cities[a], self.cities[b], self.transport_types[a, b], self.times[a][b])
+            for a, b in pairwise(path)
+        ]
+
+
+def load_route_graph() -> RouteGraph | None:
+    rows = postgres.route_graph_rows()
+    if rows is None or not rows[0]:
+        return None
+    city_rows, edges = rows
+    cities = {city.city_id: city for city in (City(*row) for row in city_rows)}
+    times = adjacency(cities, ((a, b, seconds) for a, b, _, seconds in edges))
+    transport_types = {(a, b): mode for a, b, mode, _ in edges}
+    if len(transport_types) != len(edges):
+        raise ValueError("Parallel edges are outside methodology 1.0")
+    return RouteGraph(cities, times, transport_types)
 
 
 @dataclass(frozen=True)
