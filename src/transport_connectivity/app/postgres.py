@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from decimal import Decimal
 from os import getenv
 from typing import Any
 
@@ -39,6 +40,32 @@ def city_rows() -> list[tuple]:
             """,
             (_snapshot(),),
         ).fetchall()
+
+
+def route_graph_rows() -> tuple[list[tuple], list[tuple[str, str, str, Decimal]]] | None:
+    """Read cities and timed edges from the map's published reference graph."""
+    with psycopg.connect(get_connection_string()) as conn:
+        reference = conn.execute(_REFERENCE_GRAPH, {"snapshot": _snapshot()}).fetchone()
+        if reference is None:
+            return None
+        cities = conn.execute(
+            """
+            SELECT c.city_id::text, coalesce(c.name, c.city_id::text), coalesce(c.region, '—'),
+                   ST_Y(c.location), ST_X(c.location), c.population
+            FROM graph_node n JOIN city c USING (city_id)
+            WHERE n.graph_snapshot_id = %s
+            ORDER BY c.name, c.city_id
+            """,
+            reference,
+        ).fetchall()
+        edges = conn.execute(
+            """
+            SELECT from_city_id::text, to_city_id::text, transport_type, weight
+            FROM graph_edge WHERE graph_snapshot_id = %s AND weight_unit = 'sec'
+            """,
+            reference,
+        ).fetchall()
+        return cities, edges
 
 
 def scenario_rows() -> list[dict[str, Any]]:
