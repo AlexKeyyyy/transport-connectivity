@@ -66,3 +66,18 @@ python -m streamlit run src/transport_connectivity/app/map_app.py
 ![Обзор доступности](map-overview.png)
 
 ![Достижимые из Москвы города при пороге шесть часов](map-reachability.png)
+## Автомобильная карта OSRM
+
+Режим использует завершённый [дорожный эксперимент](../deliverables/predefense/osrm-audit.md).
+Выберите город отправления и порог, чтобы увидеть доступные назначения.
+Для выбранной пары карта показывает времена из двух моделей, а запущенный
+локальный OSRM возвращает геометрию маршрута на том же снимке.
+
+```powershell
+python -m streamlit run src/transport_connectivity/app/map_app.py -- --source osrm
+```
+
+Для другого расположения входов задайте `OSRM_CITY_SNAPSHOT` (каталог
+с `cities.csv`) и `OSRM_AUDIT_PATH` (каталог с `report.json` и `pairs.csv`).
+По умолчанию запросы Route идут на `http://127.0.0.1:55372`.
+Этот адрес можно изменить через `OSRM_ENDPOINT`.

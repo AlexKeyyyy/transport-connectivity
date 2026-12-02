@@ -130,11 +130,14 @@ def show_destinations(destinations: list[data.Reachable]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", choices=data.SOURCES, default="offline")
+    parser.add_argument("--source", choices=(*data.SOURCES, "osrm"), default="offline")
     source = parser.parse_args().source
 
     st.set_page_config(page_title="Транспортная связность городов", layout="wide")
     st.title("Транспортная связность городов")
+    if source == "osrm":
+        show_osrm_map()
+        return
     st.caption(
         "Доступность городов по оценкам времени в пути"
         if source == "offline"
@@ -236,6 +239,103 @@ def show_map(source: str) -> None:
         "[OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · "
         "[Яндекс Расписания](https://rasp.yandex.ru/)"
     )
+
+
+def show_osrm_map() -> None:
+    from os import getenv
+    from pathlib import Path
+
+    from transport_connectivity.app import osrm
+
+    snapshot = Path(getenv("OSRM_CITY_SNAPSHOT", "data/normalized/tochno_intercity_v20260629"))
+    audit = Path(getenv("OSRM_AUDIT_PATH", "data/processed/osrm-russia-20261119/audit"))
+    try:
+        version, cities, pairs = osrm.load_audit(snapshot, audit)
+    except (OSError, ValueError, KeyError) as error:
+        st.error(f"Не удалось открыть результаты OSRM. {error}")
+        return
+    st.caption(
+        f"Автомобильные маршруты OSRM · снимок OpenStreetMap {version} · "
+        "сравнение с автомобильным слоем «Если быть точным»"
+    )
+    map_column, panel = st.columns([3, 2])
+    with panel:
+
+        def city_label(city: data.City) -> str:
+            return f"{city.name} · {city.region}"
+
+        origin = st.selectbox(
+            "Город отправления",
+            cities,
+            format_func=city_label,
+            index=next((i for i, city in enumerate(cities) if city.name == "Москва"), 0),
+        )
+        threshold = st.selectbox(
+            "Порог времени", THRESHOLDS, format_func=THRESHOLDS.__getitem__, index=1
+        )
+        destinations = [city for city in cities if city != origin]
+        destination = st.selectbox(
+            "Маршрут до города",
+            destinations,
+            format_func=city_label,
+            index=next((i for i, city in enumerate(destinations) if city.name == "Орёл"), 0),
+        )
+        previous, current = pairs[origin.city_id, destination.city_id]
+        st.write(
+            f"«Если быть точным» · **{_duration(previous)}**　|　OSRM · **{_duration(current)}**"
+        )
+        within = [
+            data.Reachable(city, seconds)
+            for city in destinations
+            if (seconds := pairs[origin.city_id, city.city_id][1]) is not None
+            and seconds <= threshold
+        ]
+        if within:
+            st.caption(f"Доступно городов: {len(within)}")
+            rows = [
+                {"Город": item.city.name, "В пути": _duration(item.travel_time_sec)}
+                for item in sorted(within, key=lambda item: item.travel_time_sec)
+            ]
+            st.dataframe(rows, hide_index=True, width="stretch", height=360)
+        else:
+            st.caption("В пределах порога доступных городов нет.")
+
+    reached = {item.city.city_id for item in within}
+    view = folium.Map(location=(origin.latitude, origin.longitude), zoom_start=6)
+    for city in cities:
+        color = "#d4770b" if city == origin else "#087f73" if city.city_id in reached else "#88949e"
+        folium.CircleMarker(
+            (city.latitude, city.longitude),
+            radius=5,
+            color=color,
+            fill=True,
+            fill_opacity=0.8,
+            tooltip=tooltip_text(city.name),
+        ).add_to(view)
+    with map_column:
+        if current is not None:
+            try:
+                path = osrm.route(
+                    getenv("OSRM_ENDPOINT", "http://127.0.0.1:55372"), origin, destination, version
+                )
+            except (OSError, ValueError, KeyError):
+                st.info("Геометрия сейчас недоступна. Время показано из сохранённого расчёта.")
+            else:
+                points = [(lat, lon) for lon, lat in path["geometry"]["coordinates"]]
+                folium.PolyLine(points, color="#087f73", weight=4).add_to(view)
+                view.fit_bounds(points)
+        st_folium(view, height=540, use_container_width=True, returned_objects=[])
+        st.caption("Зелёные точки — назначения в выбранном пороге. Оранжевая — отправление.")
+    st.caption(
+        "Граф и подложка · [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)"
+    )
+
+
+def _duration(seconds: float | None) -> str:
+    if seconds is None:
+        return "нет оценки"
+    hours, minutes = divmod(int((seconds + 30) // 60), 60)
+    return f"{hours} ч {minutes:02d} мин"
 
 
 if __name__ == "__main__":
