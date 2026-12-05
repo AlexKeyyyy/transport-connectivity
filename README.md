@@ -4,6 +4,9 @@
 доступно за 3, 6 и 24 часа? Через какие города проходят маршруты в модели?
 Как меняется доступность при удалении узла или добавлении связи?
 
+[Скачать дистрибутив и запустить демонстрацию](docs/distribution.md) ·
+[Презентация в PDF](deliverables/predefense/defense-revised.pdf)
+
 ## Данные и методика
 
 | Источник | Что используем |
@@ -128,7 +131,7 @@ python -m streamlit run src/transport_connectivity/app/map_app.py -- --source of
 | [`docs/`](docs/README.md) | Модель данных, диаграммы, ограничения и план |
 | [`tests/`](tests/) | Проверки преобразований, схемы и карты |
 | [`benchmarks/`](benchmarks/README.md) | Замеры времени и памяти |
-| [`deliverables/`](https://github.com/AlexKeyyyy/transport-connectivity/pull/52) | Отчёты, материалы и доказательства запусков |
+| [`deliverables/`](deliverables/predefense/README.md) | Отчёты, материалы и доказательства запусков |
 
 ### Вклад команды
 
