@@ -1,0 +1,376 @@
+{
+  "build": {
+    "status": "ready",
+    "recorded_utc": "2026-12-01T22:48:01.288064+00:00",
+    "snapshot": {
+      "url": "https://download.openstreetmap.fr/extracts/russia-latest.osm.pbf",
+      "etag": "\"6afe4b0b-11532a76d\"",
+      "replication_timestamp_utc": "2026-11-19T00:59:40Z",
+      "replication_sequence": 7378746,
+      "license": "ODbL-1.0",
+      "size_bytes": 4650608493,
+      "md5": "b2be7e7a85d430e984fb798d5dfb7391",
+      "sha256": "648fee37a4903a13b4ef8309be07e4daca7a6e44095b1865f6ec55314f2fa99f"
+    },
+    "osrm": {
+      "version": "6.0.0",
+      "image": "ghcr.io/project-osrm/osrm-backend@sha256:729461bcc9ae9e6aafa92c0f93db9b060a32e85d5e72092c01ae4a4a9f1eb564",
+      "profile": "car.lua",
+      "profile_sha256": "9809a111a8fc8c465c2d6ef3208938a2a7c35fab0d3cda407ffa7ff187a96477",
+      "algorithm": "mld",
+      "threads": 8
+    },
+    "osm_input_counts": {
+      "nodes": 603541034,
+      "ways": 53070879,
+      "relations": 72884
+    },
+    "edge_expanded_graph": {
+      "nodes": 21921568,
+      "segments": 40627994,
+      "edges": 43022095
+    },
+    "output_files": {
+      "count": 26,
+      "total_bytes": 8191678984
+    },
+    "stages": {
+      "extract": {
+        "elapsed_seconds": 555.43,
+        "peak_rss_kib": 15566700,
+        "exit_code": 0,
+        "warning_count": 4,
+        "log": "extract.log"
+      },
+      "partition": {
+        "elapsed_seconds": 193.96,
+        "peak_rss_kib": 7367504,
+        "exit_code": 0,
+        "warning_count": 0,
+        "log": "partition.log"
+      },
+      "customize": {
+        "elapsed_seconds": 30.89,
+        "peak_rss_kib": 5816716,
+        "exit_code": 0,
+        "warning_count": 16,
+        "log": "customize.log"
+      },
+      "trial": {
+        "elapsed_seconds": 0.02,
+        "peak_rss_kib": 6272,
+        "exit_code": 0,
+        "warning_count": 0,
+        "log": "trial.log"
+      }
+    }
+  },
+  "comparison": {
+    "expected_pairs": 32220,
+    "status_counts": {
+      "ok": 31506,
+      "unreachable": 714,
+      "snap_too_far": 0
+    },
+    "baseline_has_time": 29756,
+    "osrm_has_time_unfiltered": 31506,
+    "common_pairs": 29756,
+    "baseline_6h_common": 2254,
+    "osrm_6h_common": 2436,
+    "newly_within_6h": 235,
+    "no_longer_within_6h": 53,
+    "median_abs_delta_min": 67.11,
+    "median_delta_min": -10.81,
+    "example": {
+      "from_city_id": "163cc321-fe8e-5f0d-9085-5a618807d39c",
+      "to_city_id": "cec80a90-6649-5eda-b0e3-e6a8cb5d80f6",
+      "from": "Москва",
+      "to": "Орёл",
+      "baseline_sec": 24480.0,
+      "osrm_sec": 18811.1,
+      "osrm_distance_m": 367802.5,
+      "from_snap_m": 135.92,
+      "to_snap_m": 136.77,
+      "status": "ok"
+    },
+    "entered_example": {
+      "from_city_id": "c72e806e-c910-5ee5-a22c-8aa2fa0106c8",
+      "to_city_id": "0e0f0f48-f3fc-5a27-a20e-e9e86475f74d",
+      "from": "Ростов-на-Дону",
+      "to": "Черкесск",
+      "baseline_sec": 22320.0,
+      "osrm_sec": 21479.9,
+      "osrm_distance_m": 423890.8,
+      "from_snap_m": 108.0,
+      "to_snap_m": 92.93,
+      "status": "ok"
+    },
+    "left_example": {
+      "from_city_id": "477f80fe-71b3-568a-a7a4-16a4be8f87bb",
+      "to_city_id": "bcda77c5-c5b7-5c50-876c-6c831159eed7",
+      "from": "Шахты",
+      "to": "Волгоград",
+      "baseline_sec": 21600.0,
+      "osrm_sec": 21648.9,
+      "osrm_distance_m": 407440.5,
+      "from_snap_m": 9.65,
+      "to_snap_m": 17.81,
+      "status": "ok"
+    },
+    "status": "complete",
+    "city_count": 180,
+    "data_version": "2026-11-19T00:59:40Z",
+    "threshold_sec": 21600,
+    "max_snap_m": 1000,
+    "requests": [
+      {
+        "number": 1,
+        "rows": 50,
+        "columns": 50,
+        "seconds": 0.149
+      },
+      {
+        "number": 2,
+        "rows": 50,
+        "columns": 50,
+        "seconds": 0.112
+      },
+      {
+        "number": 3,
+        "rows": 50,
+        "columns": 50,
+        "seconds": 0.104
+      },
+      {
+        "number": 4,
+        "rows": 50,
+        "columns": 30,
+        "seconds": 0.077
+      },
+      {
+        "number": 5,
+        "rows": 50,
+        "columns": 50,
+        "seconds": 0.099
+      },
+      {
+        "number": 6,
+        "rows": 50,
+        "columns": 50,
+        "seconds": 0.088
+      },
+      {
+        "number": 7,
+        "rows": 50,
+        "columns": 50,
+        "seconds": 0.096
+      },
+      {
+        "number": 8,
+        "rows": 50,
+        "columns": 30,
+        "seconds": 0.077
+      },
+      {
+        "number": 9,
+        "rows": 50,
+        "columns": 50,
+        "seconds": 0.116
+      },
+      {
+        "number": 10,
+        "rows": 50,
+        "columns": 50,
+        "seconds": 0.105
+      },
+      {
+        "number": 11,
+        "rows": 50,
+        "columns": 50,
+        "seconds": 0.115
+      },
+      {
+        "number": 12,
+        "rows": 50,
+        "columns": 30,
+        "seconds": 0.095
+      },
+      {
+        "number": 13,
+        "rows": 30,
+        "columns": 50,
+        "seconds": 0.087
+      },
+      {
+        "number": 14,
+        "rows": 30,
+        "columns": 50,
+        "seconds": 0.076
+      },
+      {
+        "number": 15,
+        "rows": 30,
+        "columns": 50,
+        "seconds": 0.073
+      },
+      {
+        "number": 16,
+        "rows": 30,
+        "columns": 30,
+        "seconds": 0.05
+      }
+    ],
+    "input_sha256": {
+      "cities.csv": "2c41900baaf94e26cc95df5f8bc19b70d6964066808cf9e514a93eeabf969e80",
+      "route_measurements.csv": "719f0d87035242548b72ee0764b9c7f4ddd35a077af708ecfec8bba04d2248e6"
+    }
+  },
+  "table": {
+    "url": "http://127.0.0.1:55372/table/v1/driving/37.62049,55.7540584;36.0695725,52.9671928?annotations=duration%2Cdistance&sources=0%3B1&destinations=0%3B1&generate_hints=false",
+    "response": {
+      "code": "Ok",
+      "distances": [
+        [
+          0,
+          367802.5
+        ],
+        [
+          363136.3,
+          0
+        ]
+      ],
+      "destinations": [
+        {
+          "distance": 135.923202,
+          "name": "Красная площадь",
+          "location": [
+            37.622509,
+            55.753616
+          ]
+        },
+        {
+          "distance": 136.7653598,
+          "name": "Богоявленская площадь",
+          "location": [
+            36.071029,
+            52.966334
+          ]
+        }
+      ],
+      "data_version": "2026-11-19T00:59:40Z",
+      "durations": [
+        [
+          0,
+          18811.1
+        ],
+        [
+          19041.5,
+          0
+        ]
+      ],
+      "sources": [
+        {
+          "distance": 135.923202,
+          "name": "Красная площадь",
+          "location": [
+            37.622509,
+            55.753616
+          ]
+        },
+        {
+          "distance": 136.7653598,
+          "name": "Богоявленская площадь",
+          "location": [
+            36.071029,
+            52.966334
+          ]
+        }
+      ]
+    }
+  },
+  "route": {
+    "url": "http://127.0.0.1:55372/route/v1/driving/37.62049,55.7540584;36.0695725,52.9671928?overview=simplified&geometries=geojson&steps=false&generate_hints=false",
+    "data_version": "2026-11-19T00:59:40Z",
+    "response": {
+      "duration": 18811.1,
+      "distance": 367802.5,
+      "geometry": {
+        "coordinates": [
+          [
+            37.622509,
+            55.753616
+          ],
+          [
+            37.604059,
+            55.371953
+          ],
+          [
+            37.527081,
+            55.242087
+          ],
+          [
+            37.584901,
+            55.094586
+          ],
+          [
+            37.461539,
+            54.83652
+          ],
+          [
+            37.514665,
+            54.718712
+          ],
+          [
+            37.506915,
+            54.434175
+          ],
+          [
+            37.317457,
+            54.250047
+          ],
+          [
+            37.497168,
+            54.154072
+          ],
+          [
+            37.473739,
+            53.910476
+          ],
+          [
+            37.082931,
+            53.52835
+          ],
+          [
+            36.930381,
+            53.456048
+          ],
+          [
+            36.800572,
+            53.431935
+          ],
+          [
+            36.629361,
+            53.263372
+          ],
+          [
+            36.452474,
+            53.209242
+          ],
+          [
+            36.071029,
+            52.966334
+          ]
+        ],
+        "type": "LineString"
+      }
+    }
+  },
+  "invalid_radius": {
+    "url": "http://127.0.0.1:55372/table/v1/driving/37.62049,55.7540584;36.0695725,52.9671928?annotations=duration%2Cdistance&sources=0%3B1&destinations=0%3B1&generate_hints=false&radiuses=50;50",
+    "http_status": 400,
+    "response": {
+      "message": "Could not find a matching segment for coordinate 0",
+      "code": "NoSegment"
+    }
+  }
+}

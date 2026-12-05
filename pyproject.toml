@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "transport-connectivity"
-version = "1.0.0"
+version = "0.1.0"
 description = "Transport accessibility and network resilience analysis for Russian cities"
 readme = "README.md"
 requires-python = ">=3.12"

@@ -1,52 +1,65 @@
 ---
-title: Архитектура и потоки данных transport-connectivity
+title: Архитектура версии 1.0
+config:
+  theme: base
+  themeCSS: 'text { font-family: Arial, sans-serif; }'
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: 17px
+    primaryTextColor: '#132b2b'
+    lineColor: '#537c74'
+    edgeLabelBackground: '#ffffff'
+  htmlLabels: false
+  flowchart:
+    nodeSpacing: 25
+    rankSpacing: 29
+    curve: linear
 ---
-flowchart LR
-    subgraph src["Внешние источники"]
-        T["«Если быть точным»<br/>CSV связности"]
-        OSM["OpenStreetMap<br/>Overpass / PBF"]
-        Y["Яндекс Расписания<br/>API"]
+flowchart TB
+    subgraph MAIN["Основной контур"]
+        direction LR
+        SOURCE["«Если быть точным»<br/>исходный CSV, SHA-256"]
+        NORMAL["Python CLI<br/>нормализованные CSV"]
+        PG[("PostgreSQL / PostGIS<br/>измерения, графы и метрики")]
+        MAP["Streamlit / Folium<br/>карта и сценарии"]
+        NEO[("Neo4j / GDS<br/>графовая проекция")]
+        ES[("Elasticsearch<br/>индекс городов")]
+        SOURCE --> NORMAL
+        NORMAL -->|"load"| PG
+        PG -->|"готовые метрики"| MAP
+        PG -->|"версия графа"| NEO
+        NEO -->|"посредничество"| PG
+        NORMAL -->|"cities.csv"| ES
+        ES -->|"поиск"| MAP
+        NORMAL -->|"выгрузка JSON для офлайн-показа"| MAP
     end
 
-    subgraph raw["Исходный слой: data/raw, вне Git"]
-        F["Снимки файлов<br/>+ manifest, SHA-256"]
-        OSRM["OSRM<br/>маршрутизация по снимку OSM"]
+    subgraph RASP["Яндекс Расписания"]
+        direction LR
+        API["API и локальный кэш<br/>ответы JSON"]
+        LINKS["Нормализация<br/>рейсы и связи городов"]
+        AIR["Эксперимент «Без Москвы»<br/>достижимость по CSV"]
+        API --> LINKS --> AIR
     end
 
-    subgraph norm["Нормализация"]
-        N["Проверка и приведение:<br/>ID, единицы, пропуски, повторы"]
-        REJ["Отклонённые строки<br/>и отчёт запуска"]
+    subgraph PILOT["Дорожный пилот"]
+        direction LR
+        OSM["OpenStreetMap"]
+        OSRM["Публичный OSRM"]
+        SAMPLE["Пилотные оценки маршрутов"]
+        OSM --> OSRM --> SAMPLE
     end
 
-    subgraph pg["PostgreSQL + PostGIS — источник истины"]
-        L1[("Исходный слой<br/>data_snapshot, load_run")]
-        L2[("Нормализованный слой<br/>city, route_measurement,<br/>road_segment, station")]
-        L3[("Аналитический слой<br/>graph_snapshot, graph_edge,<br/>analysis_run, metric_result")]
-    end
-
-    subgraph derived["Производные представления — пересобираются из PostgreSQL"]
-        NEO[("Neo4j<br/>граф одной версии")]
-        ES[("Elasticsearch<br/>индекс cities")]
-    end
-
-    T --> F
-    OSM --> F
-    Y --> F
-    OSM --> OSRM
-    OSRM -->|"измерения маршрутов"| F
-    F --> N
-    N --> REJ
-    N --> L2
-    F -.->|"метаданные снимка"| L1
-    REJ --> L1
-    L2 -->|"построение графа по методике"| L3
-    L3 -->|"выгрузка версии"| NEO
-    NEO -->|"результаты расчётов"| L3
-    L2 -->|"выгрузка городов"| ES
-
-    CLI{{"CLI запускает этапы по очереди:<br/>download → process → load →<br/>build-graph → export → analyze<br/>(с load — план)"}}
-    CLI -.-> F
-    CLI -.-> N
-    CLI -.-> L3
-    CLI -.-> NEO
-    CLI -.-> ES
+    MAIN ~~~ RASP
+    RASP ~~~ PILOT
+    classDef stage fill:#edf6f2,stroke:#a7c5ba,color:#132b2b,stroke-width:1.4px
+    classDef store fill:#dceee8,stroke:#548d80,color:#132b2b,stroke-width:1.6px
+    classDef rasp fill:#f2eef8,stroke:#a595c9,color:#302841,stroke-width:1.4px
+    classDef pilot fill:#f5f7f7,stroke:#a9baba,color:#233737,stroke-width:1px
+    class SOURCE,NORMAL,MAP stage
+    class PG,NEO,ES store
+    class API,LINKS,AIR rasp
+    class OSM,OSRM,SAMPLE pilot
+    style MAIN fill:#ffffff,stroke:#ccdfd6
+    style RASP fill:#ffffff,stroke:#ded5ee
+    style PILOT fill:#ffffff,stroke:#dce5e5

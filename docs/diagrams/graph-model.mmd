@@ -1,33 +1,44 @@
 ---
-title: Модель данных — граф и расчёты
+title: Граф и аналитические результаты PostgreSQL
+config:
+  theme: base
+  themeCSS: 'text { font-family: Arial, sans-serif; }'
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: 16px
+    primaryColor: '#eef3f8'
+    primaryTextColor: '#132b2b'
+    primaryBorderColor: '#87a5be'
+    lineColor: '#587a94'
+    edgeLabelBackground: '#ffffff'
 ---
 erDiagram
-    graph_snapshot ||--|{ graph_snapshot_input : "построен из"
-    data_snapshot ||--o{ graph_snapshot_input : "входит в"
-    load_run ||--o{ graph_snapshot_input : "загрузка"
-    graph_snapshot ||--o{ graph_node : "вершины"
-    city ||--o{ graph_node : "является"
-    graph_node ||--o{ graph_edge : "начало"
-    graph_node ||--o{ graph_edge : "конец"
+    direction LR
+    graph_snapshot ||--o{ graph_snapshot_input : "фиксирует источник"
+    data_snapshot ||--o{ graph_snapshot_input : "входит в граф"
+    load_run ||--o{ graph_snapshot_input : "пара снимок и импорт"
+    graph_snapshot ||--o{ graph_node : "состав вершин"
+    graph_snapshot ||--o{ graph_edge : "состав рёбер"
+    city ||--o{ graph_node : "город вершины"
+    graph_node ||--o{ graph_edge : "начало в версии"
+    graph_node ||--o{ graph_edge : "конец в версии"
     route_measurement |o--o{ graph_edge : "основание"
-    graph_snapshot |o--o{ analysis_run : "анализируется"
-    data_snapshot |o--o{ analysis_run : "матрица снимка"
+    graph_snapshot |o--o{ analysis_run : "вход по графу"
+    data_snapshot |o--o{ analysis_run : "вход по матрице"
     analysis_run ||--o{ metric_result : "даёт"
     city |o--o{ metric_result : "город"
-    city |o--o{ metric_result : "второй город пары"
+    city |o--o{ metric_result : "второй город"
 
     graph_snapshot {
         uuid graph_snapshot_id PK
         text methodology_version
         jsonb parameters
-        boolean is_directed
-        text status "building, ready, failed"
-        text code_commit
+        text status
     }
     graph_snapshot_input {
         uuid graph_snapshot_id PK, FK
         text snapshot_id PK, FK
-        uuid load_run_id FK
+        uuid load_run_id FK "вместе со snapshot_id"
     }
     graph_node {
         uuid graph_snapshot_id PK, FK
@@ -36,32 +47,26 @@ erDiagram
     graph_edge {
         uuid graph_edge_id PK
         uuid graph_snapshot_id FK
-        uuid from_city_id FK
-        uuid to_city_id FK
-        text transport_type
-        numeric weight "> 0, меньше = лучше"
-        text weight_unit "sec, m"
-        uuid measurement_id FK "может быть NULL"
+        uuid from_city_id FK "вместе с версией"
+        uuid to_city_id FK "вместе с версией"
+        numeric weight
+        text weight_unit
+        uuid measurement_id FK "NULL допустим"
     }
     analysis_run {
         uuid analysis_run_id PK
-        uuid graph_snapshot_id FK "NULL если по снимку"
-        text snapshot_id FK "NULL если по графу"
+        uuid graph_snapshot_id FK "граф либо снимок"
+        text snapshot_id FK "снимок либо граф"
         text algorithm
-        text engine "python, neo4j-gds"
-        text engine_version
         jsonb parameters
-        jsonb scenario "NULL = исходный граф"
-        text code_commit
-        text status "running, ready, failed"
-        timestamptz started_at
-        timestamptz finished_at
+        jsonb scenario
+        text status
     }
     metric_result {
-        bigserial metric_result_id PK
+        bigint metric_result_id PK
         uuid analysis_run_id FK
         text metric
         uuid city_id FK
-        uuid other_city_id FK "для пары городов"
-        numeric value "NULL = не определено"
+        uuid other_city_id FK
+        numeric value
     }
